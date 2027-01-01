@@ -33,6 +33,21 @@ def players():
             thru = d
     return list(out.values()), thru
 
+def defense():
+    allowed, games = {}, {}
+    for r in csv.DictReader(io.StringIO(get(BOX))):
+        if r["season_type"] != "2" or r["game_id"] in SKIP_GAMES or not r["points"]:
+            continue
+        team, pos = r["opponent_team_abbreviation"], r["athlete_position_abbreviation"][-1:]
+        games.setdefault(team, set()).add(r["game_id"])
+        if pos not in "GFC" or r["did_not_play"].lower() == "true":
+            continue
+        v = [float(r[s] or 0) for s in STATS]
+        row = [v[0], v[1], v[2], v[0] + v[1] + v[2], v[3], v[4], v[5]]
+        t = allowed.setdefault(team, {p: [0] * 7 for p in "GFC"})
+        t[pos] = [a + b for a, b in zip(t[pos], row)]
+    return {t: {p: [round(x / len(games[t]), 1) for x in v] for p, v in d.items()} for t, d in allowed.items()}
+
 def lines():
     if not KEY:
         return {}
@@ -69,7 +84,7 @@ day = dt.date.fromisoformat(thru)
 stamp = dt.datetime.now(dt.timezone.utc).strftime("%b %d, %H:%M UTC")
 page = open("template.html", encoding="utf-8").read()
 page = page.replace("__THRU__", f"{day:%B} {day.day}, {day.year}").replace("__STAMP__", stamp)
-page = page.replace("__LINES__", dump(odds)).replace("__DATA__", dump(data))
+page = page.replace("__LINES__", dump(odds)).replace("__DATA__", dump(data)).replace("__DEF__", dump(defense()))
 os.makedirs("site", exist_ok=True)
 open("site/index.html", "w", encoding="utf-8").write(page)
 print(len(data), "players,", len(odds), "with lines, through", thru)
