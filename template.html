@@ -24,15 +24,17 @@ ol{list-style:none;padding:0;margin:12px 0}li{border-bottom:1px solid var(--line
 .chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip{border:1px solid var(--line);border-radius:5px;padding:2px 7px;font-weight:600;font-size:14px}.chip sup{margin-left:3px;color:var(--mute)}.chip.on sup{color:var(--hit);font-weight:700}.chip.main{border-color:var(--ink);border-width:2px}
 </style></head><body><main>
 <h1>Streak tracker</h1><p>NBA 2026–27 regular season, games through __THRU__. The small number beside each line is how many games in a row the player has hit it. A miss resets it to 0; missed games don’t. The NBA Cup final isn’t counted.</p>
+<div class="tabs" style="grid-template-columns:1fr 1fr;margin-bottom:10px" id="view"></div>
 <div class="tabs" id="tabs"></div>
 <p id="note" style="margin:10px 0"></p>
-<div class="f"><input id="q" type="search" placeholder="Search players" aria-label="Search players"><select id="tm" aria-label="Team"><option value="">All teams</option></select></div>
+<div class="f" id="pf"><input id="q" type="search" placeholder="Search players" aria-label="Search players"><select id="tm" aria-label="Team"><option value="">All teams</option></select></div>
+<div id="def" hidden><p>Average allowed per game to each position. Rank 1 allows the fewest (toughest); 30 allows the most.</p><select id="so" aria-label="Sort teams by"><option value="G">Sort by guard defense</option><option value="F">Sort by forward defense</option><option value="C">Sort by center defense</option></select></div>
 <p id="sum" style="margin:12px 0 0"></p><ol id="list"></ol><button id="more">Show more players</button>
 </main><script>const D=__DATA__,L0=__LINES__,STAMP='__STAMP__';
 const S=['Points','Rebounds','Assists','PRA','Blocks','Steals','3-pointers'],A=['PTS','REB','AST','PRA','BLK','STL','3PM'];
 const PRE=[[10,15,20,25,30,35],[4,6,8,10,12],[2,4,6,8,10],[15,20,25,30,35,40,45],[1,2,3],[1,2,3],[1,2,3,4,5]];
 const val=(g,k)=>k<3?g[k+2]:k==3?g[2]+g[3]+g[4]:g[k+1];
-let s=0,lim=40,open=null;const $=i=>document.getElementById(i);
+let s=0,lim=40,open=null,v=0;const DF=__DEF__,POS={G:'Guards',F:'Forwards',C:'Centers'};const $=i=>document.getElementById(i);
 const fold=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'');
 const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
 const live=Object.keys(L0).length>0;
@@ -45,6 +47,11 @@ function chips(p,k){
 function draw(){
  $('note').textContent=live?`Sportsbook lines as of ${STAMP}. Bold outline is the main line; the others are alternates.`:'These are preset lines, not sportsbook odds.';
  $('tabs').innerHTML=S.map((n,i)=>`<button data-s="${i}" aria-pressed="${i==s}">${n}</button>`).join('');
+ $('view').innerHTML=['Players','Team defense'].map((n,i)=>`<button data-v="${i}" aria-pressed="${i==v}">${n}</button>`).join('');
+ $('pf').hidden=$('note').hidden=v==1;$('def').hidden=v==0;
+ if(v){const so=$('so').value,T=Object.keys(DF),rank=(t,p)=>1+T.filter(x=>DF[x][p][s]<DF[t][p][s]).length;
+  $('sum').textContent='';$('more').hidden=true;
+  $('list').innerHTML=T.sort((a,b)=>DF[a][so][s]-DF[b][so][s]).map(t=>`<li style="padding:10px 2px"><b>${t}</b><div class="chips">${Object.keys(POS).map(p=>`<span class="chip">${POS[p]}: ${DF[t][p][s].toFixed(1)} <sup>rank ${rank(t,p)}</sup></span>`).join('')}</div></li>`).join('');return}
  const q=fold($('q').value),tm=$('tm').value,has=p=>live&&(L0[fold(p.n)]||{})[A[s]]?1:0;
  const L=D.filter(p=>(!tm||p.t==tm)&&fold(p.n).includes(q)).sort((a,b)=>has(b)-has(a)||avg(b,s)-avg(a,s));
  $('sum').textContent=L.length?`${L.length} players`:'No players match. Try another name or team.';
@@ -54,6 +61,8 @@ function draw(){
 function detail(p){
  return `<div class="det">${p.g.length?`<table><tr><th>Date</th><th>Opp</th>${A.map(a=>`<th>${a}</th>`).join('')}</tr>${[...p.g].reverse().map(g=>`<tr><td>${g[0]}</td><td>${g[1]}</td>${A.map((a,k)=>`<td>${val(g,k)}</td>`).join('')}</tr>`).join('')}</table>`:'No games played yet.'}</div>`}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b){s=+b.dataset.s;lim=40;draw()}};
+$('view').onclick=e=>{const b=e.target.closest('button');if(b){v=+b.dataset.v;draw()}};
+$('so').onchange=draw;
 $('q').oninput=$('tm').onchange=()=>{lim=40;draw()};
 $('more').onclick=()=>{lim+=100;draw()};
 $('list').onclick=e=>{const b=e.target.closest('.row');if(b){open=open==b.dataset.p?null:b.dataset.p;draw()}};
