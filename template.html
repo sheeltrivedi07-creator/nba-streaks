@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NBA streak tracker 2026–27</title>
+<meta name="claude:search" content="An NBA 2026–27 streak tracker. Pick points, rebounds, assists, blocks, steals or threes, set a bar, and see how many games in a row each player has reached it. Search players and open their game logs.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#13233f;--mute:#5d6b82;--line:#d8dee8;--hit:#e2560f;--miss:#c3cbd8;color-scheme:light;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0e1a30;--card:#172641;--ink:#eef2f9;--mute:#9dabc4;--line:#2b3c5c;--hit:#ff7a33;--miss:#3d5075;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0e1a30;--card:#172641;--ink:#eef2f9;--mute:#9dabc4;--line:#2b3c5c;--hit:#ff7a33;--miss:#3d5075;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px Barlow,system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 14px}h1{font:700 2.4rem/1 'Barlow Condensed',Arial Narrow,sans-serif;margin:0 0 6px}
+p{margin:0 0 12px;color:var(--mute)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:9px;min-width:0}
+button{cursor:pointer}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{display:flex;gap:6px;align-items:center;margin:10px 0}.bar input{width:72px;text-align:center;font-weight:600}.bar button{width:44px}
+.f{display:flex;gap:6px}.f input{flex:1}
+ol{list-style:none;padding:0;margin:12px 0}li{border-bottom:1px solid var(--line)}
+.row{display:flex;width:100%;text-align:left;gap:12px;align-items:center;border:0;background:none;padding:10px 2px;border-radius:0}
+.n{font:700 2.2rem/1 'Barlow Condensed',sans-serif;width:44px;text-align:right;color:var(--hit)}.zero{color:var(--mute)}
+.who{flex:1;min-width:0}.who b{display:block}.who small,small{color:var(--mute)}
+.dots{display:flex;gap:3px}.dots i{width:22px;font:600 12px/24px Barlow,sans-serif;font-style:normal;text-align:center;border-radius:4px;background:var(--miss)}.dots i.y{background:var(--hit);color:#fff}
+.det{background:var(--card);padding:10px;overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}td,th{padding:4px 6px;text-align:right}td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
+@media(max-width:460px){.dots i:nth-child(-n+2){display:none}}
+.chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.chip{border:1px solid var(--line);border-radius:5px;padding:2px 7px;font-weight:600;font-size:14px}.chip sup{margin-left:3px;color:var(--mute)}.chip.on sup{color:var(--hit);font-weight:700}.chip.main{border-color:var(--ink);border-width:2px}
+</style></head><body><main>
+<h1>Streak tracker</h1><p>NBA 2026–27 regular season, games through __THRU__. The small number beside each line is how many games in a row the player has hit it. A miss resets it to 0; missed games don’t. The NBA Cup final isn’t counted.</p>
+<div class="tabs" id="tabs"></div>
+<p id="note" style="margin:10px 0"></p>
+<div class="f"><input id="q" type="search" placeholder="Search players" aria-label="Search players"><select id="tm" aria-label="Team"><option value="">All teams</option></select></div>
+<p id="sum" style="margin:12px 0 0"></p><ol id="list"></ol><button id="more">Show more players</button>
+</main><script>const D=__DATA__,L0=__LINES__,STAMP='__STAMP__';
+const S=['Points','Rebounds','Assists','PRA','Blocks','Steals','3-pointers'],A=['PTS','REB','AST','PRA','BLK','STL','3PM'];
+const PRE=[[10,15,20,25,30,35],[4,6,8,10,12],[2,4,6,8,10],[15,20,25,30,35,40,45],[1,2,3],[1,2,3],[1,2,3,4,5]];
+const val=(g,k)=>k<3?g[k+2]:k==3?g[2]+g[3]+g[4]:g[k+1];
+let s=0,lim=40,open=null;const $=i=>document.getElementById(i);
+const fold=x=>x.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z ]/g,'');
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const live=Object.keys(L0).length>0;
+const streak=(p,k,line)=>{let n=0;for(let i=p.g.length-1;i>=0&&val(p.g[i],k)>line;i--)n++;return n};
+const avg=(p,k)=>p.g.reduce((a,g)=>a+val(g,k),0)/(p.g.length||1);
+function chips(p,k){
+ const r=live?((L0[fold(p.n)]||{})[A[k]]||[]):PRE[k].map(v=>[v-.5,0]);
+ return r.length?r.map(([line,main])=>{const n=streak(p,k,line);return `<span class="chip ${n?'on':''} ${main?'main':''}">${live?'o'+line:Math.ceil(line)+'+'}<sup>${n}</sup></span>`}).join(''):'<small>No line posted</small>'}
+[...new Set(D.map(p=>p.t))].sort().forEach(t=>$('tm').add(new Option(t,t)));
+function draw(){
+ $('note').textContent=live?`Sportsbook lines as of ${STAMP}. Bold outline is the main line; the others are alternates.`:'These are preset lines, not sportsbook odds.';
+ $('tabs').innerHTML=S.map((n,i)=>`<button data-s="${i}" aria-pressed="${i==s}">${n}</button>`).join('');
+ const q=fold($('q').value),tm=$('tm').value,has=p=>live&&(L0[fold(p.n)]||{})[A[s]]?1:0;
+ const L=D.filter(p=>(!tm||p.t==tm)&&fold(p.n).includes(q)).sort((a,b)=>has(b)-has(a)||avg(b,s)-avg(a,s));
+ $('sum').textContent=L.length?`${L.length} players`:'No players match. Try another name or team.';
+ $('list').innerHTML=L.slice(0,lim).map(p=>`<li><button class="row" data-p="${p.i}" aria-expanded="${open==p.i}"><span class="who"><b>${esc(p.n)}</b><small>${p.t}, ${avg(p,s).toFixed(1)} ${A[s]} a game</small><span class="chips">${chips(p,s)}</span></span></button>${open==p.i?detail(p):''}</li>`).join('');
+ $('more').hidden=L.length<=lim;
+}
+function detail(p){
+ return `<div class="det">${p.g.length?`<table><tr><th>Date</th><th>Opp</th>${A.map(a=>`<th>${a}</th>`).join('')}</tr>${[...p.g].reverse().map(g=>`<tr><td>${g[0]}</td><td>${g[1]}</td>${A.map((a,k)=>`<td>${val(g,k)}</td>`).join('')}</tr>`).join('')}</table>`:'No games played yet.'}</div>`}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){s=+b.dataset.s;lim=40;draw()}};
+$('q').oninput=$('tm').onchange=()=>{lim=40;draw()};
+$('more').onclick=()=>{lim+=100;draw()};
+$('list').onclick=e=>{const b=e.target.closest('.row');if(b){open=open==b.dataset.p?null:b.dataset.p;draw()}};
+draw();
+</script></body></html>
