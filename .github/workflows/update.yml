@@ -2,6 +2,7 @@ name: Update tracker
 on:
   schedule:
     - cron: "0 22 * * *"   # 5pm Eastern (winter)
+    - cron: "0 14 * * *"   # 9am Eastern (winter)
   workflow_dispatch:
   push:
 permissions:
